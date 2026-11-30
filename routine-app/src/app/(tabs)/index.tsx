@@ -163,7 +163,8 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       if (pendingSaveToast) {
-        showToast(pendingSaveToast);
+        // Two lines (name, then date): 3 s to read it, not the usual 1.6 s (user, 2026-12-01).
+        showToast(pendingSaveToast, 'success', 3000);
         setPendingSaveToast(null);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps

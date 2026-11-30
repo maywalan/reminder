@@ -37,6 +37,7 @@ import { lang, t } from '@/i18n';
 import { fmtDate, fmtTime, uses12hTime, weekdayLetterList, weekdayLong } from '@/i18n/format';
 import type { StringKey } from '@/i18n/strings';
 import { addDaysISO, daysBetween, fromISO, pad, toISO } from '@/utils/dates';
+import { toastName } from '@/utils/plans';
 import {
   type CustomRepeatConfig,
   customRepeatLabel,
@@ -478,7 +479,7 @@ export default function AddPlanScreen() {
     // appear there — without this, saving one looks like it silently failed. Today picks this
     // up on focus and surfaces it as a toast (see index.tsx).
     if (!editing && date !== toISO(new Date())) {
-      setPendingSaveToast(t('plan.savedFor', { name: name.trim(), date: fmtDate(dateTime) }));
+      setPendingSaveToast(t('plan.savedFor', { name: toastName(name.trim()), date: fmtDate(dateTime) }));
     }
     router.back();
   }

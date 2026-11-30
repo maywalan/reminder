@@ -67,7 +67,8 @@ export default {
   'plan.endDateTitle': { en: 'End Date', th: 'วันที่จบ' },
   'plan.endBeforeStart': { en: 'The end needs to be after the start.', th: 'เวลาจบต้องอยู่หลังเวลาเริ่ม' },
   'plan.nameRequired': { en: 'Plan name required', th: 'ใส่ชื่อแผนก่อนนะ' },
-  'plan.savedFor': { en: 'Saved "{name}" for {date} — view it on Calendar', th: 'บันทึก "{name}" ไว้วันที่ {date} แล้ว ดูได้ในปฏิทิน' },
+  // The date starts the second line, so the name stands alone on the first (user, 2026-12-01).
+  'plan.savedFor': { en: 'Saved "{name}"\nfor {date} — view it on Calendar', th: 'บันทึก "{name}"\nไว้วันที่ {date} แล้ว ดูได้ในปฏิทิน' },
   'plan.createGroup': { en: 'Create group', th: 'สร้างกลุ่ม' },
 
   'alert.atTime': { en: 'At time of event', th: 'ตอนถึงเวลา' },

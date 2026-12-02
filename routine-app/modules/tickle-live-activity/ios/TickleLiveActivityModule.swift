@@ -15,6 +15,9 @@ struct LiveActivityPayloadRecord: Record {
   @Field var phase: String = "upcoming"
   @Field var startMs: Double = 0
   @Field var endMs: Double?
+  @Field var windowStartMs: Double?
+  @Field var accentHex: String?
+  @Field var accentDarkHex: String?
 }
 
 public class TickleLiveActivityModule: Module {
@@ -34,7 +37,9 @@ public class TickleLiveActivityModule: Module {
           planId: $0.planId, title: $0.title, groupName: $0.groupName, iconId: $0.iconId, baseHex: $0.baseHex, textHex: $0.textHex,
           tintHex: $0.tintHex, trackHex: $0.trackHex, pillBorderHex: $0.pillBorderHex, pillTextHex: $0.pillTextHex,
           phase: $0.phase, start: Date(timeIntervalSince1970: $0.startMs / 1000),
-          end: $0.endMs.map { Date(timeIntervalSince1970: $0 / 1000) })
+          end: $0.endMs.map { Date(timeIntervalSince1970: $0 / 1000) },
+          windowStart: $0.windowStartMs.map { Date(timeIntervalSince1970: $0 / 1000) },
+          accentHex: $0.accentHex, accentDarkHex: $0.accentDarkHex)
       }
       await TickleLiveActivityController.shared.sync(payload)
     }

@@ -13,6 +13,14 @@ public struct TickleActivityAttributes: ActivityAttributes, Hashable {
     /// nil for a point reminder.
     public var end: Date?
     public var updatedAt: Date
+    /// When the countdown began: the plan's start minus its Live Activity lead time (15 min to
+    /// 6 h). Optional so states encoded by older builds still decode; nil = an hour before start.
+    public var windowStart: Date? = nil
+    /// The user's theme colour (Profile > Settings > Theme colour) for light and dark — the progress
+    /// bar and its dot follow it. In the state, not the attributes, so a theme change updates the
+    /// running activity. nil (older builds) = azure.
+    public var accentHex: String? = nil
+    public var accentDarkHex: String? = nil
   }
 
   public var planId: String

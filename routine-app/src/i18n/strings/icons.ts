@@ -12,7 +12,7 @@ export default {
 
   'icon.lockedA11y': { en: '{icon}, Premium', th: '{icon} (Premium)' },
   'icon.moreWithPremium': { en: 'More icons with Premium', th: 'ไอคอนเพิ่มเติมใน Premium' },
-  'icon.premiumNote': { en: 'Free includes Run, People and Work. Premium unlocks all 24 icons.', th: 'แบบฟรีใช้ได้ วิ่ง คน และงาน\nPremium ปลดล็อกไอคอนครบทั้ง 24 แบบ' },
+  'icon.premiumNote': { en: 'Free includes Tickle, Run, People and Work. Premium unlocks all 25 icons.', th: 'แบบฟรีใช้ได้ Tickle วิ่ง คน และงาน\nPremium ปลดล็อกไอคอนครบทั้ง 25 แบบ' },
   'icon.sheetTitle': { en: 'Choose icon', th: 'เลือกไอคอน' },
   'icon.search': { en: 'Search icons', th: 'ค้นหาไอคอน' },
   'icon.colourFollows': { en: "Colour follows the plan's group", th: 'สีตามกลุ่มของแผน' },
@@ -20,6 +20,8 @@ export default {
   'icon.recentNote': { en: 'Your most used', th: 'ที่คุณใช้บ่อยที่สุด' },
   'icon.noResults': { en: 'No icons match.', th: 'ไม่เจอไอคอนที่ค้นหา' },
 
+  'icon.cat.tickle': { en: 'TICKLE', th: 'TICKLE' },
+  'icon.tickle': { en: 'Tickle', th: 'Tickle' },
   'icon.cat.work': { en: 'WORK & STUDY', th: 'งานและการเรียน' },
   'icon.cat.health': { en: 'HEALTH', th: 'สุขภาพ' },
   'icon.cat.home': { en: 'HOME & LIFE', th: 'บ้านและชีวิต' },

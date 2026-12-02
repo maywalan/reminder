@@ -48,7 +48,7 @@ import {
 } from '@/utils/repeat';
 import type { Plan } from '@/store/types';
 import { confirmPlanDelete, confirmPlanSave, seriesEndDate } from '@/utils/repeat-scope';
-import { autoIconFor, iconUsage, planIconDef, recentIcons, suggestIcons, type PlanIconId } from '@/utils/plan-icons';
+import { autoIconFor, DEFAULT_PLAN_ICON, iconUsage, planIconDef, recentIcons, suggestIcons, type PlanIconId } from '@/utils/plan-icons';
 import { COMMON_TIME_ZONES, deviceTimeZone, listTimeZones, timeZoneCityLabel, timeZoneOffsetLabel } from '@/utils/timezone';
 
 const MAX_PHOTOS = 3;
@@ -282,7 +282,8 @@ export default function AddPlanScreen() {
   const [iconSheetOpen, setIconSheetOpen] = useState(false);
   // On Free only Run/People/Work are picked from the title (user, 2026-11-23).
   const autoIcon = autoIconFor(name, premium);
-  const shownIcon = planIconDef(icon)?.id ?? autoIcon ?? null;
+  // Nothing picked and nothing in the title: Tickle (user, 2026-12-02).
+  const shownIcon = planIconDef(icon)?.id ?? autoIcon ?? DEFAULT_PLAN_ICON;
   // Counts from saved plans only (this plan excluded). A pick counts once the plan is saved — counting it
   // live reordered the Suggested/RECENT rows under the user's finger, so a tapped chip seemed to jump
   // away and couldn't be chosen (bug, 2026-10-19).

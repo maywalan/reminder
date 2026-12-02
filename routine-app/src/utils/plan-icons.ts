@@ -7,6 +7,7 @@ import type { Plan } from '@/store/types';
  */
 
 export type PlanIconId =
+  | 'tickle'
   | 'work' | 'people' | 'laptop' | 'mail' | 'book' | 'brush'
   | 'run' | 'gym' | 'heart' | 'pill' | 'tooth' | 'moon'
   | 'home' | 'leaf' | 'cart' | 'meal' | 'coffee' | 'paw'
@@ -27,6 +28,12 @@ export interface PlanIconCategory {
 }
 
 export const PLAN_ICON_CATEGORIES: PlanIconCategory[] = [
+  // The Tickle mascot (user, 2026-12-02): free on every tier and the default when a plan has no
+  // other icon. No path — PlanIcon draws it specially, and the Live Activity draws the full mascot.
+  {
+    labelKey: 'icon.cat.tickle',
+    icons: [{ id: 'tickle', labelKey: 'icon.tickle', d: '', en: ['tickle'], th: [] }],
+  },
   {
     labelKey: 'icon.cat.work',
     icons: [
@@ -125,10 +132,14 @@ export function matchIcons(title: string): IconMatch[] {
 }
 
 /**
- * Free keeps three icons (user, 2026-11-23): Run, People and Work. Every other icon, and picking one
- * automatically from the title, is Premium. Plans keep an icon they were given while on Premium.
+ * Free keeps four icons: Tickle (2026-12-02), Run, People and Work (2026-11-23). Every other icon,
+ * and picking one automatically from the title, is Premium. Plans keep an icon they were given
+ * while on Premium.
  */
-export const FREE_ICON_IDS: readonly PlanIconId[] = ['run', 'people', 'work'];
+export const FREE_ICON_IDS: readonly PlanIconId[] = ['tickle', 'run', 'people', 'work'];
+
+/** Shown when nothing else applies (user, 2026-12-02). */
+export const DEFAULT_PLAN_ICON: PlanIconId = 'tickle';
 
 export function isIconLocked(id: PlanIconId, premium: boolean): boolean {
   return !premium && !FREE_ICON_IDS.includes(id);
@@ -139,9 +150,12 @@ export function autoIconFor(title: string, premium: boolean): PlanIconId | null 
   return matchIcons(title).find((m) => !isIconLocked(m.id, premium))?.id ?? null;
 }
 
-/** The icon a plan shows: the one the user picked, else the one its title suggests (user's call, 2026-10-18), else none. */
-export function resolvePlanIcon(plan: Pick<Plan, 'icon' | 'name'>, premium: boolean): PlanIconId | null {
-  return planIconDef(plan.icon)?.id ?? autoIconFor(plan.name, premium);
+/**
+ * The icon a plan shows: the one the user picked, else the one its title suggests (user's call,
+ * 2026-10-18), else Tickle (2026-12-02).
+ */
+export function resolvePlanIcon(plan: Pick<Plan, 'icon' | 'name'>, premium: boolean): PlanIconId {
+  return planIconDef(plan.icon)?.id ?? autoIconFor(plan.name, premium) ?? DEFAULT_PLAN_ICON;
 }
 
 /**
@@ -164,7 +178,7 @@ export function iconUsage(plans: Plan[]): Map<PlanIconId, number> {
 }
 
 /** Everyday picks that top up RECENT until the user has used 6 icons (one from each corner of the set, not a copy of the first category). */
-const STARTER: PlanIconId[] = ['run', 'people', 'work', 'book', 'coffee', 'cart', 'meal', 'moon', 'home', 'money'];
+const STARTER: PlanIconId[] = ['tickle', 'run', 'people', 'work', 'book', 'coffee', 'cart', 'meal', 'moon', 'home', 'money'];
 
 /** The 6 most-used icons, highest count first, topped up with STARTER when the user hasn't used 6 yet. */
 export function recentIcons(usage: Map<PlanIconId, number>, n = 6): PlanIconId[] {
@@ -179,7 +193,8 @@ export function recentIcons(usage: Map<PlanIconId, number>, n = 6): PlanIconId[]
  */
 export function suggestIcons(title: string, usage: Map<PlanIconId, number>, picked?: string, n = 6, premium = true): { keyword: string | null; ids: PlanIconId[] } {
   const matches = matchIcons(title);
-  const out: PlanIconId[] = matches.map((m) => m.id);
+  // With nothing in the title, Tickle (the default it will get) leads the row.
+  const out: PlanIconId[] = matches.length ? matches.map((m) => m.id) : [DEFAULT_PLAN_ICON];
   const cat = matches.length ? PLAN_ICON_CATEGORIES.find((c) => c.icons.some((i) => i.id === matches[0].id)) : undefined;
   for (const id of [...(cat?.icons.map((i) => i.id) ?? []), ...recentIcons(usage, PLAN_ICONS.length)]) {
     if (out.length >= n) break;

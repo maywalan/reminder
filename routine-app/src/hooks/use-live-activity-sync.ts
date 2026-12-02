@@ -2,9 +2,10 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { planPalette } from '@/components/home/tokens';
+import { accentTokens, AccentThemes, DEFAULT_ACCENT, type AccentKey } from '@/constants/theme';
 import { usePlannerStore } from '@/store/use-planner-store';
 import { planDateTime, planEndDateTime } from '@/utils/countdown';
-import { addMinutesToTime, findLiveActivityPlan } from '@/utils/home-feed';
+import { addMinutesToTime, findLiveActivityPlan, LIVE_LEAD_DEFAULT_MIN } from '@/utils/home-feed';
 import { resolvePlanIcon } from '@/utils/plan-icons';
 import { isPremium } from '@/utils/premium';
 import { syncLiveActivity, takePendingLiveActivityActions } from '../../modules/tickle-live-activity';
@@ -33,6 +34,11 @@ function sync() {
     return;
   }
   const { plan, phase } = target;
+  // Same resolution as useAccentId (hooks can't run here).
+  const accent: AccentKey =
+    settings.accentTheme === 'custom'
+      ? Number.isFinite(settings.accentHue) ? `hue:${Math.round(settings.accentHue as number)}` : DEFAULT_ACCENT
+      : settings.accentTheme && settings.accentTheme in AccentThemes ? (settings.accentTheme as AccentKey) : DEFAULT_ACCENT;
   const palette = planPalette(plan.color, false);
   syncLiveActivity({
     planId: plan.id,
@@ -48,6 +54,9 @@ function sync() {
     phase,
     startMs: planDateTime(plan).getTime(),
     endMs: planEndDateTime(plan)?.getTime(),
+    windowStartMs: planDateTime(plan).getTime() - (plan.liveLeadMinutes ?? LIVE_LEAD_DEFAULT_MIN) * 60_000,
+    accentHex: accentTokens(accent, 'light').accent,
+    accentDarkHex: accentTokens(accent, 'dark').accent,
   });
 }
 

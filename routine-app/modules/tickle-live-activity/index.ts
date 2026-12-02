@@ -15,6 +15,11 @@ export interface LiveActivityPayload {
   phase: 'upcoming' | 'live';
   startMs: number;
   endMs?: number;
+  /** When the countdown began (start minus the plan's lead time) — the upcoming progress bar fills from here. */
+  windowStartMs?: number;
+  /** The theme colour (light / dark) the progress bar and its dot use. */
+  accentHex?: string;
+  accentDarkHex?: string;
 }
 
 export interface PendingLiveActivityAction {

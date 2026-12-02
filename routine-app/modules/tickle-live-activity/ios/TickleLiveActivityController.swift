@@ -37,6 +37,9 @@ public struct TickleLiveActivityPayload {
   var phase: String
   var start: Date
   var end: Date?
+  var windowStart: Date?
+  var accentHex: String?
+  var accentDarkHex: String?
 }
 
 /// Keeps at most one Tickle Live Activity running, matching whatever the JS side last asked for.
@@ -64,7 +67,8 @@ public final class TickleLiveActivityController {
     let attributes = TickleActivityAttributes(
       planId: p.planId, title: p.title, groupName: p.groupName, iconId: p.iconId, baseHex: p.baseHex, textHex: p.textHex,
       tintHex: p.tintHex, trackHex: p.trackHex, pillBorderHex: p.pillBorderHex, pillTextHex: p.pillTextHex)
-    let state = TickleActivityAttributes.ContentState(phase: p.phase, start: p.start, end: p.end, updatedAt: Date())
+    let state = TickleActivityAttributes.ContentState(phase: p.phase, start: p.start, end: p.end, updatedAt: Date(), windowStart: p.windowStart,
+      accentHex: p.accentHex, accentDarkHex: p.accentDarkHex)
 
     var current: TickleActivity?
     for a in running {

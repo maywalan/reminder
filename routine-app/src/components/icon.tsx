@@ -407,10 +407,27 @@ export function LockIcon({ size = 24, color, strokeWidth = 1.9 }: IconProps) {
   );
 }
 
+/**
+ * The Tickle plan icon: the mascot drawn like the rest of the set — outlined body, dot eyes, the app
+ * icon's smile and its bubble — so it takes the plan colour and the same stroke.
+ */
+function TickleGlyph({ size = 24, color, strokeWidth = 1.9 }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d="M9.5 8.5h4a6 6 0 016 6v.5a5.5 5.5 0 01-5.5 5.5h-5A5.5 5.5 0 013.5 15v-.5a6 6 0 016-6z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
+      <Circle cx={9} cy={14} r={1.15} fill={color} />
+      <Circle cx={14} cy={14} r={1.15} fill={color} />
+      <Path d="M10.4 16.6a1.1 1.1 0 002.2 0z" fill={color} />
+      <Circle cx={19.5} cy={4.5} r={2} fill={color} />
+    </Svg>
+  );
+}
+
 /** One of the 24 plan icons (src/utils/plan-icons.ts) — design_handoff_tickle_home_timeline: 1.9 stroke, round caps/joins, no fill. */
 export function PlanIcon({ id, size = 24, color, strokeWidth = 1.9 }: IconProps & { id: string }) {
   const def = planIconDef(id);
   if (!def) return null;
+  if (def.id === 'tickle') return <TickleGlyph size={size} color={color} strokeWidth={strokeWidth} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d={def.d} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />

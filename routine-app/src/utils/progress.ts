@@ -40,32 +40,39 @@ export function sumHistory(dates: string[], todayISO: string, plans: Plan[]): Da
   );
 }
 
+/**
+ * The current streak: consecutive days with at least one finished plan, counting back from today.
+ * - While nothing is finished yet today, it counts from yesterday, so the streak only breaks once a
+ *   whole day passes without a check-in (user, 2026-12-04).
+ * - Days with nothing planned are skipped, not counted as breaks (user, 2026-12-05): a free
+ *   Saturday doesn't reset it. Only a day that had plans and finished none breaks it.
+ */
 export function currentStreak(todayISO: string, plans: Plan[]): number {
+  if (plans.length === 0) return 0;
+  const earliest = plans.reduce((min, p) => (p.date < min ? p.date : min), todayISO);
   let streak = 0;
   const cur = fromISO(todayISO);
-  for (;;) {
+  if (historyForDate(todayISO, todayISO, plans).completed === 0) cur.setDate(cur.getDate() - 1);
+  for (let i = 0; i < 800; i++) {
     const iso = toISO(cur);
+    if (iso < earliest) break;
     const h = historyForDate(iso, todayISO, plans);
-    if (h.completed > 0) {
-      streak++;
-      cur.setDate(cur.getDate() - 1);
-    } else break;
-    if (streak > 400) break;
+    if (h.completed > 0) streak++;
+    else if (h.total > 0) break;
+    cur.setDate(cur.getDate() - 1);
   }
   return streak;
 }
 
-/** Longest run of consecutive calendar dates with at least one completed plan, ever — the "record" the streak card measures itself against. */
+/** Longest streak ever, by the same rule as `currentStreak`: days with nothing planned are skipped, a planned day with nothing finished breaks it. */
 export function longestStreak(plans: Plan[]): number {
-  const completedDates = Array.from(new Set(plans.filter((p) => p.completed).map((p) => p.date))).sort();
+  const byDate = new Map<string, boolean>();
+  for (const p of plans) byDate.set(p.date, (byDate.get(p.date) ?? false) || !!p.completed);
   let best = 0;
   let run = 0;
-  let prev: Date | null = null;
-  for (const iso of completedDates) {
-    const d = fromISO(iso);
-    run = prev && Math.round((d.getTime() - prev.getTime()) / 86400000) === 1 ? run + 1 : 1;
+  for (const iso of Array.from(byDate.keys()).sort()) {
+    run = byDate.get(iso) ? run + 1 : 0;
     best = Math.max(best, run);
-    prev = d;
   }
   return best;
 }
@@ -198,6 +205,27 @@ export function heroEyebrow(period: Period, range: RangeResult, offset: number):
   return offset === 0 ? t('progress.eyebrow.yearSoFar', { year }) : String(year);
 }
 
+export type StreakMood = 'sleepy' | 'awake' | 'cheerful' | 'beaming';
+
+/** Tickle's mood on the Progress hero follows the current streak (design_handoff_tickle_progress). */
+export const streakMood = (s: number): StreakMood => (s === 0 ? 'sleepy' : s <= 2 ? 'awake' : s <= 4 ? 'cheerful' : 'beaming');
+
+/** Hero card's compare target — "last week" / "in October" / "in 2025". */
+export function compareThan(period: Period, range: RangeResult): string {
+  if (period === 'week') return t('progress.than.week');
+  const prevStart = fromISO(range.prevStart);
+  if (period === 'month') return t('progress.than.month', { month: monthLong(prevStart.getMonth()) });
+  return t('progress.than.year', { year: displayYear(prevStart.getFullYear()) });
+}
+
+/** Missed tile label, scoped to the period in view — "Missed this week" / "Missed in November" / "Missed in 2026". */
+export function missedLabel(period: Period, range: RangeResult, offset: number): string {
+  const start = fromISO(range.start);
+  if (period === 'week') return t(offset === 0 ? 'progress.missed.thisWeek' : 'progress.missed.thatWeek');
+  if (period === 'month') return t('progress.missed.inMonth', { month: monthLong(start.getMonth()) });
+  return t('progress.missed.inYear', { year: displayYear(start.getFullYear()) });
+}
+
 /** Hero card's delta line target — "last week" / "July" / "2025". */
 export function previousPeriodLabel(period: Period, range: RangeResult): string {
   if (period === 'week') return t('progress.lastWeek');
@@ -228,6 +256,7 @@ export function formatPeriodLabel(period: Period, range: RangeResult): string {
 export interface HeatCell {
   iso: string;
   completed: number;
+  total: number;
   isFuture: boolean;
 }
 
@@ -240,7 +269,7 @@ export function heatmapCells(startISO: string, endISO: string, todayISO: string,
   const startOffset = fromISO(startISO).getDay();
   const cells = datesInRange(startISO, endISO).map((iso) => {
     const h = historyForDate(iso, todayISO, plans);
-    return { iso, completed: h.completed, isFuture: iso > todayISO };
+    return { iso, completed: h.completed, total: h.total, isFuture: iso > todayISO };
   });
   return { startOffset, cells };
 }
@@ -248,6 +277,7 @@ export function heatmapCells(startISO: string, endISO: string, todayISO: string,
 export interface MonthCell {
   label: string;
   completed: number;
+  total: number;
   isFuture: boolean;
 }
 
@@ -256,10 +286,10 @@ export function yearMonthCells(year: number, todayISO: string, plans: Plan[]): M
   const todayObj = fromISO(todayISO);
   return monthShortList().map((label, m) => {
     const monthStart = new Date(year, m, 1);
-    if (monthStart > todayObj) return { label, completed: 0, isFuture: true };
+    if (monthStart > todayObj) return { label, completed: 0, total: 0, isFuture: true };
     const monthEndFull = new Date(year, m + 1, 0);
     const monthEnd = monthEndFull > todayObj ? todayObj : monthEndFull;
     const sum = sumHistory(datesInRange(toISO(monthStart), toISO(monthEnd)), todayISO, plans);
-    return { label, completed: sum.completed, isFuture: false };
+    return { label, completed: sum.completed, total: sum.total, isFuture: false };
   });
 }

@@ -9,12 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScrollEdgeFades } from '@/components/scroll-edge-fades';
 import { Text } from '@/components/text';
 import { BouncyPressable } from '@/components/bouncy-pressable';
-import { ChevronLeftIcon, ChevronRightIcon, LockIcon, SparkleIcon } from '@/components/icon';
-import { ProgressCategories } from '@/components/progress/progress-categories';
+import { ChevronLeftIcon, ChevronRightIcon, LockIcon } from '@/components/icon';
 import { ProgressChart } from '@/components/progress/progress-chart';
 import { ProgressHero } from '@/components/progress/progress-hero';
 import { ProgressStats } from '@/components/progress/progress-stats';
-import { ProgressStreakCard } from '@/components/progress/progress-streak-card';
 import { useHomeTokens } from '@/components/home/tokens';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Typography } from '@/constants/theme';
@@ -22,20 +20,17 @@ import { useEffectiveScheme, useTheme } from '@/hooks/use-theme';
 import { useAuthStore } from '@/store/use-auth-store';
 import { usePlannerStore } from '@/store/use-planner-store';
 import { t } from '@/i18n';
-import { fmtTime, weekdayShort } from '@/i18n/format';
 import { toISO } from '@/utils/dates';
 import { isPeriodLocked } from '@/utils/premium';
 import {
-  bestWeekday,
-  busiestHour,
-  colorBreakdown,
+  compareThan,
+  missedLabel,
   currentStreak,
   datesInRange,
   formatPeriodLabel,
   heroEyebrow,
   longestStreak,
   missedCount,
-  previousPeriodLabel,
   progressRange,
   sumHistory,
   type Period,
@@ -48,7 +43,7 @@ const BLUR_START = 22;
 // Same staggered entrance as Today's tasks lists (src/app/(tabs)/index.tsx) — 100ms apart, applied
 // to every card below the header (title/date-nav/recap icon are left alone). playToken changes on
 // every screen focus (including the first), so it replays each time the user comes back to this tab.
-const ENTER_DELAY = { switcher: 50, hero: 150, stats: 250, chart: 350, streak: 450, categories: 550 };
+const ENTER_DELAY = { switcher: 50, hero: 150, chart: 250, stats: 350 };
 
 function useEntrance(delayMs: number, playToken: number) {
   const v = useRef(new Animated.Value(0)).current;
@@ -111,8 +106,6 @@ export default function ProgressScreen() {
   const heroEnter = useEntrance(ENTER_DELAY.hero, enterToken);
   const statsEnter = useEntrance(ENTER_DELAY.stats, enterToken);
   const chartEnter = useEntrance(ENTER_DELAY.chart, enterToken);
-  const streakEnter = useEntrance(ENTER_DELAY.streak, enterToken);
-  const categoriesEnter = useEntrance(ENTER_DELAY.categories, enterToken);
 
   // Guest mode is bounded by when this device first opened the app; a signed-in account is
   // bounded by when that account was created, so browsing history never goes further back than
@@ -129,15 +122,12 @@ export default function ProgressScreen() {
   const cur = sumHistory(dates, todayISO, plans);
   const prevDates = datesInRange(range.prevStart, range.prevEnd);
   const prev = sumHistory(prevDates, todayISO, plans);
-  const delta = cur.completed - prev.completed;
 
   const completionRate = cur.total > 0 ? Math.round((cur.completed / cur.total) * 100) : 0;
   const streak = currentStreak(todayISO, plans);
   const longest = useMemo(() => longestStreak(plans), [plans]);
-  const best = bestWeekday(dates, todayISO, plans);
+  const prevRate = prev.total ? Math.round((prev.completed / prev.total) * 100) : null;
   const missed = missedCount(dates, todayISO, plans, Date.now());
-  const busiest = busiestHour(dates, plans);
-  const colors = colorBreakdown(dates, plans);
 
   const canGoPrev = range.start > boundISO;
   const locked = isPeriodLocked(period, subscriptionState);
@@ -170,19 +160,7 @@ export default function ProgressScreen() {
                 <Text style={[styles.todayBtn, { color: theme.accent }]}>{t('home.today')}</Text>
               </Pressable>
             )}
-            <Pressable
-              onPress={() =>
-                locked ? router.push('/paywall') : router.push({ pathname: '/recap', params: { period, offset: String(offset) } })
-              }
-              hitSlop={6}
-              accessibilityRole="button"
-              accessibilityLabel={t('progress.recap')}
-              style={[styles.recapBtn, { backgroundColor: theme.divider }]}>
-              <SparkleIcon size={15} color={theme.text} strokeWidth={1.7} />
-              <Text maxFontSizeMultiplier={1.3} style={[styles.recapText, { color: theme.text }]}>
-                {t('progress.recap')}
-              </Text>
-            </Pressable>
+            {/* The Recap pill (opened src/app/recap.tsx) is removed for now (user, 2026-12-03); restore from git 191a812. */}
           </View>
         </View>
 
@@ -207,30 +185,35 @@ export default function ProgressScreen() {
             completed={cur.completed}
             total={cur.total}
             completionRate={completionRate}
-            delta={delta}
-            compareLabel={previousPeriodLabel(period, range)}
-          />
-        </EntranceBox>
-
-        <EntranceBox entrance={statsEnter} blurTint={blurTint}>
-          <ProgressStats
-            missed={missed}
+            prevRate={prevRate}
+            than={compareThan(period, range)}
+            isWeek={period === 'week'}
+            streak={streak}
             longest={longest}
-            bestDay={cur.completed > 0 ? weekdayShort(best) : '—'}
-            busiest={busiest === null ? '—' : fmtTime(`${busiest}:00`, { compact: true })}
+            isCurrent={offset === 0}
+            todayHasPlans={plans.some((p) => p.date === todayISO)}
+            onAddPlan={() => router.push({ pathname: '/add-plan', params: { date: todayISO } })}
           />
         </EntranceBox>
 
         <EntranceBox entrance={chartEnter} blurTint={blurTint}>
-          <ProgressChart period={period} startISO={range.start} endISO={range.end} todayISO={todayISO} plans={plans} />
+          <ProgressChart
+            period={period}
+            startISO={range.start}
+            endISO={range.end}
+            todayISO={todayISO}
+            plans={plans}
+            onOpenDay={(iso) => router.navigate({ pathname: '/calendar', params: { date: iso } })}
+            onOpenMonth={(year, month) => {
+              const now = new Date();
+              setPeriod('month');
+              setOffset(now.getFullYear() * 12 + now.getMonth() - (year * 12 + month));
+            }}
+          />
         </EntranceBox>
 
-        <EntranceBox entrance={streakEnter} blurTint={blurTint}>
-          <ProgressStreakCard streak={streak} longest={longest} />
-        </EntranceBox>
-
-        <EntranceBox entrance={categoriesEnter} blurTint={blurTint}>
-          <ProgressCategories rows={colors} />
+        <EntranceBox entrance={statsEnter} blurTint={blurTint}>
+          <ProgressStats missed={missed} longest={longest} missedLabel={missedLabel(period, range, offset)} />
         </EntranceBox>
         </View>
 
@@ -266,14 +249,11 @@ export default function ProgressScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   headerTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 20, gap: 12 },
-  h1: { fontSize: Typography.screenTitle, fontWeight: '700', letterSpacing: -0.2 },
+  h1: { fontSize: Typography.display, fontWeight: '800', letterSpacing: -0.4 },
   periodNav: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
   periodLabel: { fontSize: Typography.body, fontWeight: '500' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   todayBtn: { fontSize: Typography.rowValue, fontWeight: '700' },
-  // A labelled pill, not a bare sparkle: nothing said it opened the recap (critique, 2026-10-29).
-  recapBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 32, paddingHorizontal: 12, borderRadius: 16 },
-  recapText: { fontSize: Typography.label, fontWeight: '700' },
   periodSwitch: { marginHorizontal: 20, marginTop: 12, marginBottom: 0 },
   lockCard: {
     marginHorizontal: 20,
